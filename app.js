@@ -565,7 +565,6 @@ function render() {
   $("#market").hidden = home || profile || !!currentHorse;
   document.querySelector('nav [href="#home"]').classList.toggle("active", home);
   if (home) buildShow();
-  syncScene(home);
   badge();
   $("#listing").hidden = !currentHorse;
   document

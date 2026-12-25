@@ -1220,7 +1220,6 @@ for (const [k, v] of Object.entries({
   reserve: "Забронировать|Book",
   alerts: "Уведомления|Notifications",
   recommend: "По вашим просмотрам|Based on your visits",
-  scene: "Сменить фон|Switch scene",
   auctionList: "Аукционы|Auctions",
   views: "Просмотры|Views",
   demoAction:
@@ -1788,26 +1787,6 @@ setInterval(async () => {
   }
 }, 4500);
 
-const movie = $("#running");
-function syncScene(home) {
-  const useVideo = state.video ?? !reduce.matches;
-  cover.classList.toggle("cinema", !!useVideo);
-  $("#scene").textContent = useVideo
-    ? tr("Фото", "Photo")
-    : tr("Видео", "Video");
-  if (home && useVideo)
-    movie.play().catch(() => {
-      if (!movie.paused || $("#home").hidden) return;
-      cover.classList.remove("cinema");
-      $("#scene").textContent = tr("Видео", "Video");
-    });
-  else movie.pause();
-}
-$("#scene").onclick = () => {
-  state.video = !cover.classList.contains("cinema");
-  persist();
-  syncScene(true);
-};
 $("#yard").onclick = () => stable();
 $("#lots").onclick = auctions;
 $("#suggest").onclick = recommend;

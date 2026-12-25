@@ -1930,46 +1930,6 @@ dialog[data-view="film"] p {
     visibility: hidden;
   }
 }
-#running {
-  position: absolute;
-  inset: 0;
-  height: 100%;
-  width: 100%;
-  object-fit: cover;
-  object-position: center 55%;
-  z-index: -3;
-}
-.landscape {
-  transition:
-    opacity 0.6s,
-    transform 0.9s;
-}
-.cinema .landscape {
-  opacity: 0;
-}
-.cinema:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  background:
-    linear-gradient(90deg, #140e0ceb 0%, #271713b8 30%, transparent 73%),
-    linear-gradient(0deg, #180e0c99, transparent 35%);
-}
-#scene {
-  position: absolute;
-  right: var(--side);
-  top: 6%;
-  border-radius: 40px;
-  padding: 10px 20px;
-  background: #1f16147a;
-  border: 1px solid #fff6;
-  color: white;
-  font-size: 13px;
-}
-#scene:hover {
-  background: #1b140f;
-}
 .club,
 .extra-tools,
 .slot {
@@ -2106,17 +2066,6 @@ dialog[data-view="stable"] small {
   }
   .brand img {
     width: 33px;
-  }
-  .cinema:before {
-    background: linear-gradient(
-      0deg,
-      #18100efc,
-      #20100bd1 31%,
-      transparent 74%
-    );
-  }
-  #running {
-    object-position: 72% center;
   }
   .club button,
   .extra-tools .secondary {
