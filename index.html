@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Каталог · LE Equestrian</title>
+    <link rel="stylesheet" href="assets/leaflet.css" />
+    <script defer src="assets/leaflet.js"></script>
+    <script defer src="assets/world.js"></script>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="horses.js"></script>
+    <script defer src="app.js"></script>
+    <script defer src="market.js"></script>
+  </head>
+  <body>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M3 12h18m-7-7 7 7-7 7" />
+      </symbol>
+      <symbol id="heart" viewBox="0 0 24 24">
+        <path d="M12 21 3.4 12C-2 5 7-1 12 6c5-7 14-1 8.6 6Z" />
+      </symbol>
+      <symbol id="expand" viewBox="0 0 24 24">
+        <path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6" />
+      </symbol>
+      <symbol id="search" viewBox="0 0 24 24">
+        <circle cx="10.5" cy="10.5" r="7.5" />
+        <path d="m16 16 5 5" />
+      </symbol>
+    </svg>
+    <header>
+      <a href="#home" class="brand"><span>L</span><span>E</span>Equestrian</a>
+      <nav>
+        <a href="#home" data-t="start"></a>
+        <a href="#catalog" data-t="catalog">Каталог</a>
+        <a href="#profile" data-t="gallery">Галерея</a>
+        <button data-panel="plans" data-t="plans">Мои прогулки</button>
+        <button id="services" data-t="tools"></button>
+      </nav>
+      <div class="tools">
+        <select id="currency" aria-label="₽ $ €">
+          <option>₽</option>
+          <option>$</option>
+          <option>€</option>
+        </select>
+        <button id="theme" class="icon" data-label="theme">
+          <svg viewBox="0 0 24 24">
+            <path d="M21 13A9 9 0 1 1 11 3a8 8 0 0 0 10 10Z" />
+          </svg>
+        </button>
+        <button class="language" data-label="language">EN</button>
+        <button class="icon" data-panel="search" data-label="search">
+          <svg><use href="#search" /></svg>
+        </button>
+        <button
+          class="icon favorites"
+          data-panel="favorites"
+          data-label="favorites"
+        >
+          <svg><use href="#heart" /></svg>
+        </button>
+        <button class="icon" id="account" data-label="account">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21a8 8 0 0 1 16 0" />
+          </svg>
+        </button>
+      </div>
+    </header>
+    <section id="home">
+      <div class="cover">
+        <div class="landscape" aria-hidden="true"></div>
+        <div class="fireflies" aria-hidden="true"></div>
+        <div class="eyebrow"><i></i>LE Equestrian</div>
+        <h1>
+          <span data-t="headline"></span><br /><em data-t="headline2"></em>
+        </h1>
+        <div class="row">
+          <a class="primary" href="#catalog"
+            ><span data-t="explore"></span><svg><use href="#arrow" /></svg></a
+          ><button class="quiz" data-t="quiz"></button>
+        </div>
+        <button class="watch">
+          <i></i
+          ><span><b data-t="film"></b><small data-t="short"></small></span>
+        </button>
+      </div>
+      <div class="highlights">
+        <div class="show-title">
+          <h2 data-t="featured"></h2>
+          <div class="switches">
+            <button class="icon" data-label="prev">←</button
+            ><span aria-live="polite"></span
+            ><button class="icon" data-label="next">→</button>
+          </div>
+        </div>
+        <div id="picked" tabindex="0" role="region" data-label="gallery"></div>
+        <div class="hint" data-t="hint"></div>
+      </div>
+    </section>
+    <section id="market" hidden>
+      <div class="market-top">
+        <div>
+          <div class="eyebrow"><i></i> LE Equestrian</div>
+          <h1 data-t="title">Лошади на продажу</h1>
+        </div>
+        <div class="filters">
+          <button class="secondary" id="refine" data-t="filters"></button
+          ><button class="secondary compare" data-t="compare"></button
+          ><select id="sex" data-label="sex"></select>
+          <select id="sort" data-label="sort"></select>
+        </div>
+      </div>
+      <div id="cards"></div>
+    </section>
+    <article id="listing" hidden></article>
+    <main id="profile" hidden>
+      <section class="summary">
+        <div class="eyebrow">
+          <i></i><span data-t="type">Верховая езда</span> <b>/</b> Rune W081
+        </div>
+        <h1>Midnight<br /><em>Shadow</em></h1>
+        <p data-t="intro">
+          Вороной конь из Швеции. На свету его шерсть отливает серебром, а в
+          движении особенно заметна сила и лёгкость каждого шага.
+        </p>
+        <div class="actions">
+          <button class="primary" data-panel="ride">
+            <span data-t="ride">Запланировать прогулку</span
+            ><svg><use href="#arrow" /></svg>
+          </button>
+          <button
+            class="icon save"
+            data-save="midnight"
+            aria-pressed="false"
+            data-label="save"
+          >
+            <svg><use href="#heart" /></svg>
+          </button>
+        </div>
+      </section>
+      <div class="visual">
+        <button class="hero" data-panel="gallery" data-label="expand">
+          <img src="assets/midnight.png" alt="Midnight Shadow" class="shown" />
+          <img src="assets/mane.png" alt="Midnight Shadow" />
+          <span class="icon"
+            ><svg><use href="#expand" /></svg
+          ></span>
+        </button>
+        <div class="controls">
+          <button class="icon prev" data-label="prev">
+            <svg><use href="#arrow" /></svg>
+          </button>
+          <span class="counter" aria-live="polite">01</span
+          ><span class="track"></span>02
+          <button class="icon next" data-label="next">
+            <svg><use href="#arrow" /></svg>
+          </button>
+        </div>
+      </div>
+      <section class="details">
+        <dl>
+          <div>
+            <dt data-t="origin">Происхождение</dt>
+            <dd data-t="sweden">Швеция</dd>
+          </div>
+          <div>
+            <dt data-t="color">Масть</dt>
+            <dd><i></i><span data-t="black">Вороная</span></dd>
+          </div>
+          <div>
+            <dt data-t="breed">Порода</dt>
+            <dd data-t="turkish">Турецкая</dd>
+          </div>
+        </dl>
+        <button class="preview" data-panel="gallery">
+          <span class="thumb"><img src="assets/mane.png" alt="" /></span>
+          <span
+            ><strong data-t="series">Фотогалерея</strong
+            ><small data-t="count">2 фотографии</small></span
+          >
+          <svg><use href="#arrow" /></svg>
+        </button>
+      </section>
+      <a class="profile-link" href="#horse/midnight" data-t="details"
+        >Открыть объявление</a
+      >
+    </main>
+    <footer>
+      <div class="foot">
+        <a class="brand" href="#home"><span>L</span><span>E</span>Equestrian</a>
+        <button id="new" data-t="publish"></button
+        ><button id="map" data-t="map"></button
+        ><button id="articles" data-t="articles"></button
+        ><button id="calc" data-t="calc"></button>
+        <a href="mailto:hello@le.example">hello@le.example</a
+        ><a href="https://vk.com/">VK</a><a href="https://t.me/">Telegram</a>
+      </div>
+      <div data-t="demo"></div>
+      <div data-t="rates"></div>
+    </footer>
+    <dialog aria-labelledby="heading">
+      <button class="close icon" data-label="close">×</button>
+      <h2 id="heading"></h2>
+      <div id="content"></div>
+    </dialog>
+    <div role="status" class="toast"></div>
+  </body>
+</html>
