@@ -558,7 +558,7 @@ function advisor() {
           (!goal || type === goal) &&
           (!level ||
             level === "expert" ||
-            (!/experienced|опытный/i.test(s) &&
+            (!/experienced|опытный/i.test(s) && (level!=="beginner"||!/intermediate|средний/i.test(s)) &&
               h.age >= (level === "beginner" ? 9 : 5)))
         );
       })
@@ -607,7 +607,7 @@ function quiz() {
             ? "western"
             : "trail") === goal.value &&
         (+level.value === 2 ||
-          (!/experienced/i.test(h.training[1]) &&
+          (!/experienced|опытный/i.test(h.training[1]) && (+level.value!==0||!/intermediate|средний/i.test(h.training[1])) &&
             h.age >= (+level.value ? 5 : 9))),
     );
     if (!list.length) element("p", out, t("none"));
