@@ -3,7 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Каталог · LE Equestrian</title>
+    <link rel="icon" href="assets/crest.svg" />
+    <script src="assets/arena.js" defer></script>
+    <title>Каталог · Aurevia</title>
     <link rel="stylesheet" href="assets/leaflet.css" />
     <script defer src="assets/leaflet.js"></script>
     <script defer src="assets/world.js"></script>
@@ -13,6 +15,9 @@
     <script defer src="market.js"></script>
   </head>
   <body>
+    <div class="intro-mark" aria-hidden="true">
+      <img src="assets/crest.svg" alt="" />
+    </div>
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <symbol id="arrow" viewBox="0 0 24 24">
         <path d="M3 12h18m-7-7 7 7-7 7" />
@@ -29,7 +34,9 @@
       </symbol>
     </svg>
     <header>
-      <a href="#home" class="brand"><span>L</span><span>E</span>Equestrian</a>
+      <a href="#home" class="brand"
+        ><img src="assets/crest.svg" alt="" />Aurevia</a
+      >
       <nav>
         <a href="#home" data-t="start"></a>
         <a href="#catalog" data-t="catalog">Каталог</a>
@@ -69,9 +76,17 @@
     </header>
     <section id="home">
       <div class="cover">
+        <video
+          id="running"
+          preload="none"
+          muted
+          playsinline
+          loop
+          src="assets/gallop.mp4"
+        ></video>
         <div class="landscape" aria-hidden="true"></div>
         <div class="fireflies" aria-hidden="true"></div>
-        <div class="eyebrow"><i></i>LE Equestrian</div>
+        <div class="eyebrow"><i></i>Aurevia</div>
         <h1>
           <span data-t="headline"></span><br /><em data-t="headline2"></em>
         </h1>
@@ -80,12 +95,18 @@
             ><span data-t="explore"></span><svg><use href="#arrow" /></svg></a
           ><button class="quiz" data-t="quiz"></button>
         </div>
-        <button class="watch">
+        <button id="scene" data-t="scene"></button
+        ><button class="watch">
           <i></i
           ><span><b data-t="film"></b><small data-t="short"></small></span>
         </button>
       </div>
       <div class="highlights">
+        <div class="club">
+          <button id="yard" data-t="stable"></button
+          ><button id="lots" data-t="auctionList"></button
+          ><button id="suggest" data-t="recommend"></button>
+        </div>
         <div class="show-title">
           <h2 data-t="featured"></h2>
           <div class="switches">
@@ -101,7 +122,7 @@
     <section id="market" hidden>
       <div class="market-top">
         <div>
-          <div class="eyebrow"><i></i> LE Equestrian</div>
+          <div class="eyebrow"><i></i> Aurevia</div>
           <h1 data-t="title">Лошади на продажу</h1>
         </div>
         <div class="filters">
@@ -188,7 +209,9 @@
     </main>
     <footer>
       <div class="foot">
-        <a class="brand" href="#home"><span>L</span><span>E</span>Equestrian</a>
+        <a class="brand" href="#home"
+          ><img src="assets/crest.svg" alt="" />Aurevia</a
+        >
         <button id="new" data-t="publish"></button
         ><button id="map" data-t="map"></button
         ><button id="articles" data-t="articles"></button

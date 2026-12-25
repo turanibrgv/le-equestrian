@@ -1,4 +1,5 @@
 const labels = {
+  advisor: "Консультант|Advisor",
   start: "Главная|Home",
   tools: "Сервисы|Tools",
   theme: "Сменить тему|Toggle theme",
@@ -344,6 +345,16 @@ function sellerPanel(bio, h) {
   const bar = element("div", box, "", "row");
   const map = button(bar, "map", () => mapPanel(h), "textbtn");
   map.textContent = "⌖ " + h.city;
+  if (h.owner) {
+    const status = element(
+      "small",
+      box,
+      h.active ? tr("В сети", "Online") : tr("Не в сети", "Offline"),
+    );
+    status.dataset.presence = h.owner;
+    if (h.verified)
+      element("b", box, tr("✓ Продавец проверен", "✓ Verified seller"));
+  }
   if (!h.owner) element("small", box, t("demoSeller"));
   if (h.sold) return;
   const actions = element("div", box, "", "row");
@@ -428,8 +439,150 @@ function mapPanel(h, pick) {
   dialog.addEventListener("close", () => map.remove(), { once: true });
 }
 $("#map").onclick = () => mapPanel();
+// Nearest example classifier with character trigrams for inflected words.
+function classify(text, groups) {
+  const features = (str) =>
+    new Set(
+      str
+        .toLowerCase()
+        .split(/[^a-zа-яё]+/i)
+        .flatMap((word) =>
+          Array.from({ length: Math.max(0, word.length - 2) }, (_, i) =>
+            word.slice(i, i + 3),
+          ),
+        ),
+    );
+  const input = features(text);
+  let best = null,
+    score = 0.16;
+  for (const [key, examples] of Object.entries(groups)) {
+    for (const sample of examples) {
+      const sampleSet = features(sample);
+      const similarity =
+        [...sampleSet].filter((k) => input.has(k)).length /
+        Math.sqrt(input.size * sampleSet.size);
+      if (similarity > score) {
+        best = key;
+        score = similarity;
+      }
+    }
+  }
+  return best;
+}
+function advisor() {
+  panel("advisor");
+  element(
+    "p",
+    content,
+    tr(
+      "Опишите свой опыт, цель и бюджет. Подбор работает на устройстве.",
+      "Describe your experience, goal and budget. Matching runs locally.",
+    ),
+  );
+  const f = element("form", content);
+  const question = field(f, "message", "textarea");
+  question.placeholder = tr(
+    "Я новичок, хочу гулять по лесу. До 800 тысяч рублей.",
+    "Beginner, trail rides, up to 800000 RUB.",
+  );
+  const result = element("div", content);
+  submit(f, "results", () => {
+    result.replaceChildren();
+    const text = question.value.toLowerCase();
+    const goal = classify(text, {
+      sport: [
+        "конкур",
+        "выездка",
+        "прыжки",
+        "спортивная",
+        "dressage",
+        "jumping",
+      ],
+      western: ["вестерн", "western", "ранчо"],
+      trail: [
+        "прогулки",
+        "гулять",
+        "по лесу",
+        "маршрут",
+        "горы",
+        "trail riding",
+        "походы",
+      ],
+    });
+    const level = classify(text, {
+      beginner: [
+        "нет опыта",
+        "начинающий",
+        "новичок",
+        "первый раз",
+        "без опыта",
+        "beginner",
+        "new rider",
+      ],
+      expert: ["опытный", "профессионал", "advanced", "expert"],
+      medium: ["средний", "intermediate"],
+    });
+    const m = text.match(/(\d+(?:[ ,.]\d+)*)\s*(тыс|млн|миллион|million|k)?/i);
+    const unit = /₽|руб|rub/.test(text)
+      ? 1
+      : /\$|usd/.test(text)
+        ? 90
+        : /€|eur/.test(text)
+          ? 100
+          : rate();
+    const max = m
+      ? Number(m[1].replaceAll(" ", "").replace(",", ".")) *
+        (m[2] ? (/тыс|k/.test(m[2]) ? 1000 : 1e6) : 1) *
+        unit
+      : Infinity;
+    if (!goal && !level && !m)
+      return element(
+        "p",
+        result,
+        tr(
+          "Уточните занятие, например прогулки, вестерн или конкур.",
+          "Please specify trails, western or jumping.",
+        ),
+      );
+    const picks = horses
+      .filter((h) => {
+        const s = h.training.join(" ");
+        const type = /jump|dressage|конкур|выездк/i.test(s)
+          ? "sport"
+          : /western|вестерн/i.test(s)
+            ? "western"
+            : "trail";
+        return (
+          !h.sold &&
+          h.price <= max &&
+          (!goal || type === goal) &&
+          (!level ||
+            level === "expert" ||
+            (!/experienced|опытный/i.test(s) &&
+              h.age >= (level === "beginner" ? 9 : 5)))
+        );
+      })
+      .sort((a, b) => a.price - b.price)
+      .slice(0, 3);
+    if (!picks.length) return element("p", result, t("none"));
+    element(
+      "p",
+      result,
+      tr(
+        "Подходящие по параметрам варианты. Уточните совместимость с тренером.",
+        "These match your criteria. Confirm suitability with a trainer.",
+      ),
+    );
+    for (const h of picks) {
+      mini(result, h);
+      element("p", result, age(h) + " · " + local(h.training));
+    }
+  });
+}
+
 function quiz() {
   const form = element("form", panel("quiz"));
+  button(content, "advisor", advisor, "textbtn");
   const goal = choose(form, "goal", [
     ["trail", tr("Прогулки", "Trails")],
     ["sport", tr("Конкур и выездка", "Jumping & dressage")],
@@ -536,6 +689,11 @@ const recent = () =>
 $("#services").onclick = () => {
   panel("tools");
   for (const [key, fn] of Object.entries({
+    advisor,
+    stable: () => stable(),
+    recommend,
+    auctionList: auctions,
+    alerts,
     quiz,
     map: () => mapPanel(),
     compare,
@@ -547,7 +705,9 @@ $("#services").onclick = () => {
     button(content, key, fn, "menuitem");
 };
 
-const online = location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname);
+const online =
+  location.protocol === "http:" &&
+  ["localhost", "127.0.0.1"].includes(location.hostname);
 async function request(op, data = {}) {
   if (!online) throw Error("offline");
   const r = await fetch("/api", {
@@ -562,6 +722,10 @@ async function request(op, data = {}) {
 function refresh() {
   const ads = session.ads.map((a) => {
     const h = { ...a };
+    if (h.reviews?.length)
+      h.rating = (
+        h.reviews.reduce((s, r) => s + r.rating, 0) / h.reviews.length
+      ).toFixed(1);
     for (const k of [
       "origin",
       "breed",
@@ -607,10 +771,14 @@ function authorize(next) {
   if (!online) {
     panel("account");
     if (location.protocol !== "file:") {
-      element("p", content, tr(
-        "Это демоверсия. Каталог, видео, сравнение и избранное доступны без регистрации. Кабинет, переписка и публикация объявлений работают только на локальном сервере.",
-        "This demo includes listings, video, comparison and favorites. Accounts, messaging and posting require the local server."
-      ));
+      element(
+        "p",
+        content,
+        tr(
+          "Это демоверсия. Каталог, видео, сравнение и избранное доступны без регистрации. Кабинет, переписка и публикация объявлений работают только на локальном сервере.",
+          "This demo includes listings, video, comparison and favorites. Accounts, messaging and posting require the local server.",
+        ),
+      );
       const browse = element("a", content, t("explore"), "primary");
       browse.href = "#catalog";
       browse.onclick = () => dialog.close();
@@ -666,6 +834,7 @@ async function account() {
   }
   button(content, "publish", () => publish());
   for (const [key, fn] of Object.entries({
+    alerts,
     profileEdit,
     inbox,
     history: recent,
@@ -674,6 +843,7 @@ async function account() {
     button(content, key, fn, "menuitem");
   for (const h of horses.filter((h) => h.owner === u.id)) {
     mini(content, h);
+    element("small", content, t("views") + " · " + h.views);
     button(content, "edit", () => publish(h), "textbtn");
   }
   button(
@@ -817,10 +987,11 @@ function contact(h, visit, to) {
     return;
   }
   if (!authorize(() => contact(h, visit, to))) return;
-  const uid = session.user.id;
   const other = to || h.owner;
   panel("inbox", h.name);
   const thread = element("div", content, "", "thread");
+  thread.dataset.ad = h.id;
+  thread.dataset.other = other;
   for (const m of session.messages.filter(
     (m) => m.ad === h.id && (m.sender === other || m.recipient === other),
   )) {
@@ -1027,6 +1198,633 @@ cover.onpointermove = (e) => {
 };
 cover.onpointerleave = () => tilt(0, 0);
 
+for (const [k, v] of Object.entries({
+  stable: "Моя конюшня|My stable",
+  motion: "В движении · 360°|Motion · 360°",
+  still: "Остановить|Pause",
+  go: "Галоп|Gallop",
+  share: "Поделиться|Share",
+  copied: "Ссылка скопирована|Link copied",
+  lineage: "Родословная|Family tree",
+  chart: "История цены|Price history",
+  review: "Отзывы|Reviews",
+  feedback: "Ваш отзыв|Your review",
+  stars: "Оценка|Rating",
+  auction: "Аукцион|Auction",
+  launch: "Начать торги на 24 часа|Start 24h auction",
+  bid: "Сделать ставку|Place bid",
+  amount: "Сумма в ₽|Amount in RUB",
+  calendarView: "Календарь просмотров|Viewing calendar",
+  offer: "Открыть время|Offer a slot",
+  cancel: "Отменить|Cancel",
+  reserve: "Забронировать|Book",
+  alerts: "Уведомления|Notifications",
+  recommend: "По вашим просмотрам|Based on your visits",
+  scene: "Сменить фон|Switch scene",
+  auctionList: "Аукционы|Auctions",
+  views: "Просмотры|Views",
+  demoAction:
+    "Демонстрация · без оплаты, только на этом устройстве|Demo · no payments, on this device only",
+  sample:
+    "Иллюстрация · 3D-модель, не съёмка лошади|Illustration · 3D model, not footage",
+  noSale: "Учебные торги без оплаты|Practice auction · no payments",
+}))
+  words[k] = v.split("|");
+function stable(h) {
+  const list = h ? [h] : state.likes.map(byId).filter(Boolean);
+  panel("stable", h ? h.name : t("stable"));
+  if (!list.length) {
+    element("p", content, t("empty"));
+    const a = element("a", content, t("explore"), "primary");
+    a.href = "#catalog";
+    a.onclick = () => dialog.close();
+    return;
+  }
+  const canvas = element("canvas", content);
+  canvas.width = 960;
+  canvas.height = 540;
+  canvas.tabIndex = 0;
+  canvas.setAttribute("aria-label", t("motion"));
+  const bar = element("div", content, "", "row");
+  let selected = 0,
+    angle = Math.PI + 0.23,
+    run = !!h && !reduce.matches,
+    drag,
+    frame,
+    last = 0;
+  const title = element("a", bar, "", "textbtn");
+  title.onclick = () => dialog.close();
+  const spin = button(
+    bar,
+    "prev",
+    () => {
+      angle -= 0.45;
+      paint();
+    },
+    "secondary",
+  );
+  spin.textContent = "↶";
+  const right = button(
+    bar,
+    "next",
+    () => {
+      angle += 0.45;
+      paint();
+    },
+    "secondary",
+  );
+  right.textContent = "↷";
+  const play = button(
+    bar,
+    run ? "still" : "go",
+    () => {
+      run = !run;
+      play.textContent = t(run ? "still" : "go");
+      paint();
+    },
+    "primary",
+  );
+  element(
+    "small",
+    content,
+    t("sample") + " · " + tr("Потяните для вращения", "Drag to rotate"),
+  );
+  const rail = element("div", content, "", "stalls");
+  function paint(time = 0) {
+    if (!canvas.isConnected || !dialog.open) return;
+    cancelAnimationFrame(frame);
+    if (!time || time - last > 32) {
+      const item = list[selected];
+      Arena.draw(canvas, time / 1000, angle, item.slot ?? 0, run);
+      last = time;
+    }
+    if (run) frame = requestAnimationFrame(paint);
+  }
+  function select(i) {
+    selected = i;
+    title.href = "#horse/" + list[i].id;
+    title.textContent = list[i].name + " ↗";
+    Array.from(rail.children).forEach((el, j) =>
+      el.classList.toggle("chosen", i === j),
+    );
+    paint();
+  }
+  if (!h)
+    list.forEach((item, i) => {
+      const stall = element("button", rail);
+      portrait(stall, item);
+      element("span", stall, item.name);
+      stall.onclick = () => select(i);
+    });
+  canvas.onpointerdown = (e) => {
+    drag = e.clientX;
+    canvas.setPointerCapture(e.pointerId);
+  };
+  canvas.onpointermove = (e) => {
+    if (drag == null) return;
+    angle += (e.clientX - drag) * 0.015;
+    drag = e.clientX;
+    paint();
+  };
+  canvas.onlostpointercapture = () => (drag = null);
+  canvas.onkeydown = (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.stopPropagation();
+      (e.key === "ArrowRight" ? right : spin).click();
+    }
+  };
+  select(0);
+}
+function shareHorse(h) {
+  const url = location.href;
+  if (navigator.share)
+    return navigator.share({ title: h.name, url }).catch(() => {});
+  navigator.clipboard
+    ?.writeText(url)
+    .then(() => notify("copied"))
+    .catch(manual) ?? manual();
+  function manual() {
+    panel("share");
+    const input = element("input", content);
+    input.value = url;
+    input.select();
+  }
+}
+function graph(h) {
+  panel("chart");
+  const data = h.owner
+    ? h.prices
+    : [1.15, 1.08, 1.08, 1].map((x, i) => ({
+        amount: Math.round(h.price * x),
+        at: Date.now() - (3 - i) * 30 * 86400000,
+      }));
+  if (!h.owner) element("p", content, t("demoAction"));
+  if (!data.length) data.push({ amount: h.price });
+  const values = data.map((x) => x.amount),
+    min = Math.min(...values),
+    max = Math.max(...values);
+  const ns = "http://www.w3.org/2000/svg",
+    svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 400 124");
+  svg.classList.add("graph");
+  const line = document.createElementNS(ns, "polyline");
+  const pts = values.map((v, i) => [
+    10 + (i * 380) / Math.max(1, values.length - 1),
+    max === min ? 60 : 110 - (98 * (v - min)) / (max - min),
+  ]);
+  line.setAttribute("points", pts.join(" "));
+  svg.append(line);
+  pts.forEach(([x, y]) => {
+    const dot = document.createElementNS(ns, "circle");
+    dot.setAttribute("cx", x);
+    dot.setAttribute("cy", y);
+    dot.setAttribute("r", 4);
+    svg.append(dot);
+  });
+  content.append(svg);
+  data.forEach((d) =>
+    element(
+      "p",
+      content,
+      (d.at ? new Date(d.at).toLocaleDateString() : "—") +
+        " · " +
+        money(d.amount),
+    ),
+  );
+}
+function lineage(h) {
+  panel("lineage");
+  const parents = local(h.pedigree).split(", ");
+  const tree = element("div", content, "", "tree");
+  element("strong", tree, h.name);
+  const names = [
+    "Aurora",
+    "Cielo",
+    "Orfeo",
+    "Dahlia",
+    "Eclipse",
+    "Fiona",
+    "Aster",
+    "Iris",
+  ];
+  parents.forEach((p, i) => {
+    const branch = element("details", tree);
+    element("summary", branch, p);
+    if (!h.owner)
+      for (let k = 0; k < 2; k++)
+        element(
+          "p",
+          branch,
+          (k ? tr("Мать", "Dam") : tr("Отец", "Sire")) +
+            " · " +
+            names[(h.slot + 2 * i + k) % names.length],
+        );
+    else element("p", branch, t("noneYet"));
+    branch.open = true;
+  });
+  if (!h.owner) element("small", content, t("demoAction"));
+}
+async function liveHorse(h, fn) {
+  if (!h.owner) return fn(h);
+  try {
+    await request("load");
+    refresh();
+    fn(byId(h.id));
+  } catch (e) {
+    report(e);
+  }
+}
+function reviews(h) {
+  panel("review", h.seller);
+  if (!h.owner) element("p", content, t("demoSeller"));
+  const rows = h.reviews || [
+    {
+      name: "Alex",
+      rating: 5,
+      body: tr(
+        "На просмотре показали конюшню и дали понаблюдать за тренировкой.",
+        "We visited the yard and watched a training session.",
+      ),
+    },
+  ];
+  if (!rows.length) element("p", content, t("noneYet"));
+  rows.forEach((r) => {
+    element("b", content, r.name + " · " + "★".repeat(r.rating));
+    element("p", content, r.body);
+  });
+  if (!h.owner || session.user?.id === h.owner) return;
+  if (
+    !session.messages.some(
+      (m) => m.ad === h.id && m.sender === session.user?.id,
+    )
+  )
+    return element(
+      "p",
+      content,
+      tr(
+        "Отзыв доступен после сообщения продавцу.",
+        "Message the seller before reviewing.",
+      ),
+    );
+  const f = element("form", content),
+    stars = choose(
+      f,
+      "stars",
+      [5, 4, 3, 2, 1].map((x) => [x, "★".repeat(x)]),
+    );
+  field(f, "feedback", "textarea").maxLength = 500;
+  submit(f, "send", async (d) => {
+    await request("review", {
+      id: h.id,
+      rating: +stars.value,
+      body: d.feedback,
+    });
+    refresh();
+    reviews(byId(h.id));
+  });
+}
+function auction(h) {
+  panel("auction", t("auction") + " · " + h.name);
+  element("small", content, t(h.owner ? "noSale" : "demoAction"));
+  const owner = h.owner && h.owner === session.user?.id;
+  state.auctions ??= {};
+  const a = h.owner
+    ? h.auction
+    : (state.auctions[h.id] ??= {
+        ends: Date.now() + 86400000,
+        amount: h.price,
+      });
+  if (!h.owner) persist();
+  if (!a) {
+    if (!owner) return element("p", content, t("noneYet"));
+    const f = element("form", content);
+    return submit(f, "launch", async () => {
+      await request("auction", { id: h.id });
+      refresh();
+      auction(byId(h.id));
+    });
+  }
+  element(
+    "h3",
+    content,
+    money(a.amount) + (a.mine ? " · " + tr("Ваша ставка", "Your bid") : ""),
+  );
+  const clock = element("p", content);
+  const f = element("form", content);
+  function tick() {
+    if (!dialog.open || !clock.isConnected) return;
+    const left = Math.ceil((a.ends - Date.now()) / 1000);
+    if (left <= 0) {
+      clock.textContent = tr("Торги завершены", "Closed");
+      f.remove();
+      return;
+    }
+    clock.textContent = [
+      Math.floor(left / 3600),
+      Math.floor(left / 60) % 60,
+      left % 60,
+    ]
+      .map((x) => String(x).padStart(2, "0"))
+      .join(" : ");
+    setTimeout(tick, 1000);
+  }
+  if (!owner) {
+    field(f, "amount", "number", a.amount + 1000).min = a.amount + 1;
+    submit(f, "bid", async (d) => {
+      if (Date.now() >= a.ends) return;
+      if (h.owner) {
+        if (!authorize(() => liveHorse(h, auction))) return;
+        await request("bid", { id: h.id, amount: +d.amount });
+        refresh();
+      } else {
+        a.amount = +d.amount;
+        a.mine = true;
+        persist();
+      }
+      auction(byId(h.id));
+    });
+  }
+  tick();
+}
+function auctions() {
+  panel("auctionList");
+  horses
+    .filter((h) => !h.sold && (!h.owner || h.auction))
+    .forEach((h) => {
+      const b = button(
+        content,
+        "auction",
+        () => liveHorse(h, auction),
+        "menuitem",
+      );
+      b.textContent =
+        h.name +
+        " · " +
+        money(h.auction?.amount || state.auctions?.[h.id]?.amount || h.price) +
+        " →";
+    });
+}
+function slots(h) {
+  panel("calendarView", t("calendarView") + " · " + h.name);
+  state.visits ??= {};
+  const owner = h.owner && session.user?.id === h.owner;
+  const now = new Date();
+  const data = h.owner
+    ? h.times
+    : Array.from({ length: 10 }, (_, i) => {
+        const stamp = new Date(
+          now.getFullYear(),
+          now.getMonth(),
+          now.getDate() + 1 + Math.floor(i / 2),
+          i % 2 ? 16 : 10,
+        ).getTime();
+        return { stamp, mine: state.visits[h.id] === stamp };
+      });
+  if (!h.owner) element("small", content, t("demoAction"));
+  if (!data.length) element("p", content, t("noneYet"));
+  if (owner) {
+    const f = element("form", content);
+    field(f, "date", "datetime-local");
+    submit(f, "offer", async (d) => {
+      await request("offer", { id: h.id, stamp: new Date(d.date).getTime() });
+      refresh();
+      slots(byId(h.id));
+    });
+  }
+  for (const s of data) {
+    const row = element("div", content, "", "slot");
+    element(
+      "span",
+      row,
+      new Date(s.stamp).toLocaleString(state.lang ? "en-GB" : "ru-RU", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }),
+    );
+    if (s.taken && !s.mine) {
+      element("small", row, tr("Занято", "Booked"));
+      continue;
+    }
+    const cancel = owner || s.mine;
+    button(
+      row,
+      cancel ? "cancel" : "reserve",
+      async () => {
+        if (!h.owner) {
+          state.visits[h.id] = cancel ? null : s.stamp;
+          persist();
+        } else {
+          if (!authorize(() => liveHorse(h, slots))) return;
+          try {
+            await request(cancel ? "cancel" : "book", {
+              id: h.id,
+              stamp: s.stamp,
+            });
+            refresh();
+          } catch {
+            await liveHorse(h, slots);
+            return;
+          }
+        }
+        slots(byId(h.id));
+      },
+      "textbtn",
+    );
+  }
+}
+function extraTools(h, box) {
+  const tools = element("div", box, "", "extra-tools");
+  for (const [key, fn] of Object.entries({
+    motion: stable,
+    share: shareHorse,
+    chart: graph,
+    lineage,
+    review: reviews,
+    ...(h.sold ? {} : { calendarView: slots, auction }),
+  })) {
+    const control = button(
+      tools,
+      key,
+      () =>
+        ["review", "auction", "calendarView"].includes(key)
+          ? liveHorse(h, fn)
+          : fn(h),
+      "secondary",
+    );
+    control.dataset.extra = key;
+  }
+}
+function recommend() {
+  const recent = state.history.map(byId).filter(Boolean).slice(0, 5);
+  const score = (h) =>
+    recent.reduce(
+      (n, x) =>
+        n +
+        (h.breed[0] === x.breed[0] ? 4 : 0) +
+        (h.mare === x.mare ? 1 : 0) +
+        Math.min(h.price, x.price) / Math.max(h.price, x.price),
+      0,
+    );
+  const list = horses
+    .filter((h) => !h.sold && !recent.includes(h))
+    .sort((a, b) => score(b) - score(a));
+  collection("recommend", list.slice(0, 5));
+  if (!recent.length)
+    content.prepend(
+      tr(
+        "Сначала покажем подборку редакции.",
+        "Starting with our editorial selection.",
+      ),
+    );
+}
+function alerts() {
+  panel("alerts");
+  for (const w of drops()) {
+    element("b", content, t("drop"));
+    mini(content, byId(w.ad));
+  }
+  for (const h of horses) {
+    if (h.owner === session.user?.id && h.owner)
+      element("p", content, h.name + " · " + t("views") + " " + h.views);
+    for (const x of h.times || [])
+      if (x.mine || (x.taken && h.owner === session.user?.id))
+        element(
+          "p",
+          content,
+          h.name + " · " + new Date(x.stamp).toLocaleString(),
+        );
+    if (state.visits?.[h.id] > Date.now())
+      element(
+        "p",
+        content,
+        h.name +
+          " · " +
+          new Date(state.visits[h.id]).toLocaleString() +
+          " (demo)",
+      );
+    if (h.auction?.mine || state.auctions?.[h.id]?.mine)
+      element(
+        "p",
+        content,
+        h.name +
+          " · " +
+          t("auction") +
+          " " +
+          money((h.auction || state.auctions[h.id]).amount),
+      );
+  }
+  for (const m of session.messages
+    .filter((m) => m.recipient === session.user?.id)
+    .reverse()
+    .slice(0, 10)) {
+    const btn = button(
+      content,
+      "message",
+      () => contact(byId(m.ad), false, m.sender),
+      "menuitem",
+    );
+    btn.textContent = m.name + " · " + m.body.slice(0, 80);
+  }
+  if (!content.children.length) element("p", content, t("noneYet"));
+}
+let viewed = "";
+function track(h) {
+  if (online && h.owner && viewed !== h.id)
+    fetch("/api", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ op: "view", id: h.id }),
+    }).catch(() => {});
+  viewed = h.id;
+}
+window.addEventListener("hashchange", () => {
+  if (!currentHorse) viewed = "";
+});
+let polling = false;
+setInterval(async () => {
+  if (!online || !session.user || document.hidden || polling) return;
+  polling = true;
+  const active = session;
+  try {
+    const r = await fetch("/api", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        op: "pulse",
+        after: session.messages.at(-1)?.id || 0,
+      }),
+    });
+    const data = await r.json();
+    if (session !== active || !data.messages) return;
+    document
+      .querySelectorAll("[data-presence]")
+      .forEach(
+        (el) =>
+          (el.textContent = data.active.includes(el.dataset.presence)
+            ? tr("В сети", "Online")
+            : tr("Не в сети", "Offline")),
+      );
+    const thread = dialog.open && content.querySelector(".thread");
+    for (const m of data.messages) {
+      session.messages.push(m);
+      if (
+        thread &&
+        thread.dataset.ad === m.ad &&
+        [m.recipient, m.sender].includes(thread.dataset.other)
+      ) {
+        element(
+          "b",
+          thread,
+          m.name + " · " + new Date(m.created).toLocaleString(),
+        );
+        element("p", thread, m.body);
+        thread.scrollTop = thread.scrollHeight;
+      }
+    }
+    badge();
+  } catch {
+  } finally {
+    polling = false;
+  }
+}, 4500);
+
+const movie = $("#running");
+function syncScene(home) {
+  const useVideo = state.video ?? !reduce.matches;
+  cover.classList.toggle("cinema", !!useVideo);
+  $("#scene").textContent = useVideo
+    ? tr("Фото", "Photo")
+    : tr("Видео", "Video");
+  if (home && useVideo)
+    movie.play().catch(() => {
+      if (!movie.paused || $("#home").hidden) return;
+      cover.classList.remove("cinema");
+      $("#scene").textContent = tr("Видео", "Video");
+    });
+  else movie.pause();
+}
+$("#scene").onclick = () => {
+  state.video = !cover.classList.contains("cinema");
+  persist();
+  syncScene(true);
+};
+$("#yard").onclick = () => stable();
+$("#lots").onclick = auctions;
+$("#suggest").onclick = recommend;
+document.addEventListener("pointermove", (e) => {
+  const card = e.target.closest(".card");
+  if (!card) return;
+  const b = card.getBoundingClientRect();
+  card.style.setProperty(
+    "--beam",
+    Math.atan2(
+      e.clientY - b.top - b.height / 2,
+      e.clientX - b.left - b.width / 2,
+    ) +
+      Math.PI / 2 +
+      "rad",
+  );
+});
 render();
 if (online) request("load").then(refresh).catch(report);
 window.addEventListener("hashchange", () => {

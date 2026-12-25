@@ -255,7 +255,7 @@ function calendar(time) {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//LE//Ride//EN",
+    "PRODID:-//Aurevia//Ride//EN",
     "BEGIN:VEVENT",
     "UID:" + time + "@midnight-shadow.local",
     "DTSTAMP:" + stamp(Date.now()),
@@ -502,6 +502,7 @@ function listing(h) {
   const back = element("a", view, "←  " + t("back"), "back");
   back.href = "#catalog";
   filmstrip(view, h);
+  track(h);
   state.history = [h.id, ...state.history.filter((id) => id !== h.id)].slice(
     0,
     20,
@@ -530,6 +531,7 @@ function listing(h) {
   else element("b", actions, t("sold"));
   favorite(actions, h);
   sellerPanel(bio, h);
+  extraTools(h, bio);
   const story = element("section", view, "", "story");
   for (const key of [
     "home",
@@ -563,6 +565,7 @@ function render() {
   $("#market").hidden = home || profile || !!currentHorse;
   document.querySelector('nav [href="#home"]').classList.toggle("active", home);
   if (home) buildShow();
+  syncScene(home);
   badge();
   $("#listing").hidden = !currentHorse;
   document
@@ -574,8 +577,7 @@ function render() {
   document.title =
     (profile
       ? "Midnight Shadow"
-      : currentHorse?.name || t(home ? "start" : "catalog")) +
-    " · LE Equestrian";
+      : currentHorse?.name || t(home ? "start" : "catalog")) + " · Aurevia";
   options($("#sex"), ["all", "females", "males"]);
   options($("#sort"), ["default", "low", "high", "young"]);
   cards();

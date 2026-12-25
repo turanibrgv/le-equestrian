@@ -1884,3 +1884,278 @@ dialog[data-view="film"] p {
     background-position: 66% top;
   }
 }
+.brand {
+  font:
+    normal 29px Georgia,
+    serif;
+  letter-spacing: -0.05em;
+  gap: 10px;
+}
+.brand img {
+  width: 44px;
+  transition: rotate 0.45s;
+}
+.brand:hover img {
+  rotate: -9deg;
+}
+.intro-mark {
+  position: fixed;
+  inset: 0;
+  background: #191611;
+  z-index: 5000;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  animation: intro 0.85s both;
+}
+.intro-mark img {
+  width: 94px;
+  animation: mark 0.8s both;
+}
+@keyframes mark {
+  from {
+    transform: translateY(12px) scale(0.8);
+  }
+  to {
+    transform: scale(1.08);
+  }
+}
+@keyframes intro {
+  0%,
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+#running {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  object-position: center 55%;
+  z-index: -3;
+}
+.landscape {
+  transition:
+    opacity 0.6s,
+    transform 0.9s;
+}
+.cinema .landscape {
+  opacity: 0;
+}
+.cinema:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    linear-gradient(90deg, #140e0ceb 0%, #271713b8 30%, transparent 73%),
+    linear-gradient(0deg, #180e0c99, transparent 35%);
+}
+#scene {
+  position: absolute;
+  right: var(--side);
+  top: 6%;
+  border-radius: 40px;
+  padding: 10px 20px;
+  background: #1f16147a;
+  border: 1px solid #fff6;
+  color: white;
+  font-size: 13px;
+}
+#scene:hover {
+  background: #1b140f;
+}
+.club,
+.extra-tools,
+.slot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.club {
+  margin-bottom: 32px;
+}
+.club button,
+.extra-tools .secondary {
+  font-size: 14px;
+  border: 1px solid #bd985e85;
+  background: transparent;
+  padding: 12px 19px;
+  border-radius: 28px;
+  min-height: 42px;
+}
+.club button:first-child,
+.club button:hover,
+.extra-tools button:hover {
+  background: #241c14;
+  color: #ffde99;
+}
+.extra-tools {
+  margin-top: 22px;
+}
+.slot {
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+}
+.graph {
+  display: block;
+  width: 100%;
+  height: auto;
+  stroke: #bf8b29;
+  fill: none;
+  stroke-width: 3;
+}
+.graph circle {
+  fill: #fff;
+}
+.tree {
+  text-align: center;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.tree strong {
+  grid-column: span 2;
+  border-radius: 14px;
+  background: #251c12;
+  color: #ffdb91;
+  padding: 15px;
+}
+.tree summary {
+  text-align: center;
+}
+.tree p {
+  border-left: 1px solid #c29643;
+}
+dialog[data-view="stable"] {
+  width: min(94vw, 900px);
+  background: #201c18;
+  color: white;
+}
+dialog canvas {
+  width: 100%;
+  cursor: grab;
+  touch-action: none;
+  border-radius: 14px;
+}
+dialog[data-view="stable"] .row {
+  margin: 0 0 8px;
+}
+dialog[data-view="stable"] .primary {
+  background: #ffcf74;
+  color: #211808;
+}
+dialog[data-view="stable"] small {
+  color: #f6dfa9;
+}
+.stalls {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  padding: 14px 3px;
+}
+.stalls button {
+  width: 100px;
+  flex-shrink: 0;
+}
+.stalls .portrait {
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
+.stalls .chosen .portrait {
+  outline: 2px solid #e3b15b;
+}
+.card:hover::before {
+  background: conic-gradient(
+    from var(--beam, 0rad),
+    #ffffec,
+    #ffd363 6%,
+    #ae7217 28%,
+    #ebbf60 54%,
+    #96611c 80%,
+    #ffe793 98%,
+    #ffffec
+  );
+  animation: none;
+}
+.toast {
+  border: 1px solid #e8bc73;
+  box-shadow: 0 10px 30px #120e0733;
+}
+.toast::before {
+  content: "✦";
+  color: #ffcb59;
+  margin-right: 10px;
+}
+#home:not([hidden]),
+#listing:not([hidden]),
+#market:not([hidden]) {
+  animation: appear 0.38s var(--ease);
+}
+@media (max-width: 800px) {
+  .brand,
+  .foot .brand {
+    font-size: 20px;
+    gap: 5px;
+  }
+  .brand img {
+    width: 33px;
+  }
+  .cinema:before {
+    background: linear-gradient(
+      0deg,
+      #18100efc,
+      #20100bd1 31%,
+      transparent 74%
+    );
+  }
+  #running {
+    object-position: 72% center;
+  }
+  .club button,
+  .extra-tools .secondary {
+    font-size: 12px;
+    padding: 9px 13px;
+  }
+  .club {
+    gap: 7px;
+    margin-bottom: 22px;
+  }
+  dialog[data-view="stable"] {
+    padding: 16px;
+  }
+  dialog[data-view="stable"] .secondary {
+    min-height: 42px;
+    padding: 0 14px;
+  }
+}
+@media (max-width: 345px) {
+  header .brand {
+    font-size: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-mark {
+    display: none;
+  }
+}
+@media (min-width: 355px) and (max-width: 390px) {
+  header .brand {
+    font-size: 18px;
+  }
+}
+@media (max-width: 800px) {
+  .club {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .club #suggest {
+    grid-column: span 2;
+  }
+}

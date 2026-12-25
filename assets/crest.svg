@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+<defs><linearGradient id="gold" x2="1" y2=".6"><stop stop-color="#ab7124"/><stop offset=".47" stop-color="#ffdf91"/><stop offset="1" stop-color="#a56c18"/></linearGradient></defs>
+<circle cx="40" cy="40" r="39" fill="#201b16"/>
+<g fill="url(#gold)"><path d="M17 60Q15 35 33 23L24 25Q29 19 42 17L45 9L49 18L56 14L54 24L65 42L61 49L52 46L46 37Q37 39 40 48Q44 59 59 63Q44 69 28 62Q25 47 35 32Q22 45 17 60Z"/><path d="M13 46Q13 30 25 27L30 26Q22 31 13 46"/></g><path fill="#201b16" d="M45 25L52 27L50 30Z"/><path d="M48 51Q54 57 65 54" stroke="#e4b761" fill="none"/></svg>
